@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Geo-Quiz Österreich</title>
+<meta name="theme-color" content="#c8102e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Geo-Quiz">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+/* VOICE: warm, encouraging, playful but clear – for a 13-year-old learning for a test
+   IDEA: a round trip through Austria – every quiz is a stage; passing it earns a stamp in the travel passport
+   PICTURE: the route on the start screen, each stop a quiz, with its stamp slot
+   COLOUR and TYPE: paper ground, Austrian red ink accent, one colour per stage; Fredoka + Nunito
+   LAYOUT: one calm column, max 760px; big tap targets; quiz card with instant feedback */
+:root{color-scheme:light dark;--bg:#f6f3ec;--card:#ffffff;--ink:#1f2120;--mute:#5d625c;--line:#e3dccd;--acc:#c8102e;--accink:#a50d26;--ok:#2b8048;--okbg:#e4f3e7;--bad:#bb3636;--badbg:#fbe8e6;--s1:#c2453d;--s2:#b0672b;--s3:#3e6a8c;--s4:#2c7a73;--s5:#5f8436}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#15171a;--card:#212429;--ink:#eceae4;--mute:#a9aca4;--line:#363a42;--accink:#ff8a9b;--ok:#62c585;--okbg:#1c3224;--bad:#f07c7c;--badbg:#3a2222;--s1:#e06a60;--s2:#d58a48;--s3:#6e9cc0;--s4:#4fb0a6;--s5:#8ab55c}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#15171a;--card:#212429;--ink:#eceae4;--mute:#a9aca4;--line:#363a42;--accink:#ff8a9b;--ok:#62c585;--okbg:#1c3224;--bad:#f07c7c;--badbg:#3a2222;--s1:#e06a60;--s2:#d58a48;--s3:#6e9cc0;--s4:#4fb0a6;--s5:#8ab55c}:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+.wrap{max-width:760px;margin:0 auto;padding:max(env(safe-area-inset-top),clamp(20px,4vw,44px)) max(4vw,14px) 60px}
+h1,h2,.f{font-family:Fredoka,Nunito,system-ui,sans-serif;font-weight:600;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,6vw,44px)}h2{font-size:clamp(22px,4.4vw,28px)}
+.flag{display:inline-block;width:46px;height:30px;border-radius:5px;background:linear-gradient(var(--acc) 0 33.3%,#fff 33.3% 66.6%,var(--acc) 66.6%);box-shadow:0 0 0 1.5px var(--line);vertical-align:middle;margin-bottom:12px}
+.sub{color:var(--mute);margin:8px 0 22px}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+/* route */
+.route{display:grid;gap:12px;position:relative}
+.route::before{content:"";position:absolute;left:27px;top:30px;bottom:30px;border-left:3px dashed var(--line)}
+.stop{display:grid;grid-template-columns:56px minmax(0,1fr) 76px;align-items:center;gap:10px;text-align:left;position:relative;padding:0}
+.dot{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;color:#fff;font-family:Fredoka,Nunito,system-ui,sans-serif;font-size:22px;font-weight:600;box-shadow:0 0 0 5px var(--bg);z-index:1}
+.leg{background:var(--card);border:1.5px solid var(--line);border-left:7px solid var(--c);border-radius:18px;padding:14px 16px;min-height:96px;display:flex;flex-direction:column;justify-content:center;transition:transform .12s,box-shadow .12s;grid-column:2 / 4;grid-row:1;padding-right:92px}
+.stop:hover .leg{transform:translateY(-2px);box-shadow:0 8px 18px -12px #0005}
+.leg .t{font-family:Fredoka,Nunito,system-ui,sans-serif;font-size:21px;font-weight:600;line-height:1.1}
+.leg .m{font-size:14px;color:var(--mute);margin-top:3px}
+.leg .best{align-self:flex-start;margin-top:8px;font-size:13px;font-weight:800;color:var(--c);background:var(--bg);background:color-mix(in srgb,var(--c) 12%,transparent);border-radius:99px;padding:2px 10px}
+.stamp{grid-column:3;grid-row:1;justify-self:end;margin-right:12px;width:64px;height:64px;border-radius:50%;border:2.5px dashed var(--line);display:grid;place-items:center;color:var(--mute);font-family:Fredoka,Nunito,system-ui,sans-serif;font-size:20px;z-index:1}
+.stamp.got{border:3px double var(--c);color:var(--c);transform:rotate(-10deg);background:var(--card);background:color-mix(in srgb,var(--c) 8%,var(--card))}
+.stamp svg{width:40px;height:40px}
+.final .leg{border-left-color:var(--acc)}
+.final .dot{background:linear-gradient(var(--acc) 0 33.3%,#fff 33.3% 66.6%,var(--acc) 66.6%);color:var(--acc);text-shadow:0 0 3px #fff}
+.tally{margin-top:18px;color:var(--mute);font-size:15px}
+details.cheat{margin-top:22px;background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:4px 16px}
+details.cheat summary{cursor:pointer;font-family:Fredoka,Nunito,system-ui,sans-serif;font-weight:600;font-size:19px;padding:12px 0;list-style:none}
+details.cheat summary::-webkit-details-marker{display:none}
+details.cheat summary::before{content:"▸ ";color:var(--acc)}details.cheat[open] summary::before{content:"▾ "}
+.cheat dl{margin:0 0 14px}.cheat dt{font-weight:800;margin-top:10px;font-size:15px}.cheat dd{margin:2px 0 0;font-size:15px}
+.cheat b{color:var(--accink)}
+/* quiz */
+.top{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.back{padding:10px 14px;border-radius:12px;background:var(--card);border:1.5px solid var(--line);font-weight:700;font-size:15px}
+.bar{flex:1;height:12px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:99px;transition:width .3s}
+.cnt{font-weight:800;font-size:15px;color:var(--mute);white-space:nowrap}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:22px;padding:clamp(18px,4vw,30px);box-shadow:0 6px 0 -1px var(--line)}
+.kind{font-size:13px;font-weight:800;color:var(--accink);margin-bottom:8px}
+.q{font-family:Fredoka,Nunito,system-ui,sans-serif;font-weight:500;font-size:clamp(20px,4vw,24px);line-height:1.25;margin:0 0 18px}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:12px;align-items:center;text-align:left;padding:14px 16px;min-height:56px;border-radius:14px;border:2px solid var(--line);background:var(--bg);font-weight:600;transition:transform .08s,border-color .15s}
+.opt:not(:disabled):hover{border-color:var(--acc);transform:translateY(-1px)}
+.opt b{flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--line);font-family:Fredoka,Nunito,system-ui,sans-serif;font-size:15px}
+.opt.ok{border-color:var(--ok);background:var(--okbg)}.opt.ok b{background:var(--ok);color:#fff}
+.opt.bad{border-color:var(--bad);background:var(--badbg)}.opt.bad b{background:var(--bad);color:#fff}
+.opt:disabled{cursor:default}
+.tf{grid-template-columns:1fr 1fr}.tf .opt{justify-content:center;font-size:19px}
+.lbl{font-size:14px;font-weight:800;color:var(--mute);margin:4px 0 8px}
+.slots{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:8px;counter-reset:n}
+.slots li{counter-increment:n;display:flex;align-items:center;gap:10px;min-height:50px;padding:8px 12px;border-radius:12px;border:2px dashed var(--line);color:var(--mute)}
+.slots li::before{content:counter(n);flex:none;width:28px;height:28px;border-radius:50%;background:var(--line);display:grid;place-items:center;font-weight:800;font-size:14px;color:var(--ink)}
+.slots li.fill{border-style:solid;border-color:var(--acc);color:var(--ink);font-weight:700;cursor:pointer;background:var(--bg)}
+.slots li.ok{border-color:var(--ok);background:var(--okbg);border-style:solid}.slots li.bad{border-color:var(--bad);background:var(--badbg);border-style:solid}
+.pool{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.chip{padding:11px 15px;min-height:46px;border-radius:12px;background:var(--bg);border:2px solid var(--line);font-weight:700;text-align:left}
+.chip:hover{border-color:var(--acc)}
+.cats{display:grid;gap:8px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 8px 8px 14px;border-radius:14px;border:2px solid var(--line);background:var(--bg);font-weight:700}
+.row.ok{border-color:var(--ok);background:var(--okbg)}.row.bad{border-color:var(--bad);background:var(--badbg)}
+.tog{display:flex;gap:6px}
+.tog button{padding:9px 12px;min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--card);font-size:14px;font-weight:800;white-space:nowrap}
+.tog button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.row small{display:block;font-weight:600;color:var(--bad);font-size:13px}
+@media(max-width:560px){.row{grid-template-columns:1fr}.tog button{flex:1;white-space:normal}}
+.fb{margin-top:18px;padding:14px 16px;border-radius:14px;font-weight:600}
+.fb.ok{background:var(--okbg);color:var(--ok)}.fb.bad{background:var(--badbg);color:var(--bad)}
+.fb p{margin:4px 0 0;color:var(--ink);font-weight:500}
+.fb strong{font-family:Fredoka,Nunito,system-ui,sans-serif;font-size:19px;font-weight:600}
+.act{display:flex;justify-content:flex-end;gap:10px;margin-top:18px;flex-wrap:wrap}
+.btn{padding:13px 22px;min-height:50px;border-radius:14px;background:var(--acc);color:#fff;font-weight:800;font-size:17px;box-shadow:0 4px 0 #85091d}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #85091d}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.ghost{background:var(--card);color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 0 var(--line)}
+.res{text-align:center}
+.big{font-family:Fredoka,Nunito,system-ui,sans-serif;font-size:clamp(56px,12vw,84px);font-weight:600;line-height:1;margin:6px 0}
+.stars{font-size:46px;letter-spacing:6px;color:var(--line)}.stars .on{color:#e8a317}
+.prize{display:flex;gap:14px;align-items:center;justify-content:center;margin:16px auto;padding:12px 18px;border-radius:16px;background:var(--bg);border:2px solid var(--line);max-width:440px;text-align:left}
+.prize .stamp{margin:0;flex:none}
+.hint{font-size:14px;color:var(--mute)}
+.miss{text-align:left;margin-top:24px}
+.miss h3{font-family:Fredoka,Nunito,system-ui,sans-serif;font-weight:600;font-size:20px;margin:0 0 10px}
+.miss div{padding:12px 14px;border-left:4px solid var(--bad);background:var(--bg);border-radius:0 12px 12px 0;margin-bottom:10px;font-size:15px}
+.miss div b{display:block;margin-bottom:3px}
+.conf{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.conf i{position:absolute;top:-20px;width:10px;height:14px;border-radius:2px;animation:fall 2.6s ease-in forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+@media(prefers-reduced-motion:reduce){.conf{display:none}*{transition:none!important}}
+.reset{display:block;margin:26px auto 0;padding:10px 16px;min-height:44px;border-radius:12px;color:var(--mute);font-size:14px;font-weight:700;text-decoration:underline}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section id="home">
+    <span class="flag" aria-hidden="true"></span>
+    <h1>Österreich-Rundreise: Geo-Test am Freitag</h1>
+    <p class="sub">Jede Etappe ist ein Quiz. Ab 70 % bekommst du den Stempel in deinen Reisepass. Sammle alle sechs Stempel, dann bist du bereit!</p>
+    <div class="route" id="route"></div>
+    <p class="tally" id="tally"></p>
+    <details class="cheat">
+      <summary>Merksätze zum Wiederholen</summary>
+      <dl>
+        <dt>8 Merkmale der Demographie</dt><dd><b>A</b>lle <b>G</b>uten <b>W</b>ichtel <b>F</b>eiern <b>A</b>m <b>B</b>ach <b>R</b>iesige <b>S</b>chneeballschlachten = Alter, Geschlecht, Wohnort, Familienstand, Anzahl der Kinder, Beruf/Ausbildung, Religion, Sprache</dd>
+        <dt>Bilanzen</dt><dd>Geburtenbilanz = Geburten − Sterbefälle · Wanderungsbilanz = Zuzüge − Wegzüge · Raten immer pro 1000 Einwohner pro Jahr</dd>
+        <dt>Wichtige Zahlen</dt><dd>9,1 Mio. Einwohner · 1,3 Kinder pro Frau · Lebenserwartung 79 / 84 · 3,3 Erwerbspersonen pro Pensionist (2024), 2,2 (2050)</dd>
+        <dt>Zählung</dt><dd>1754 Maria Theresia (Soldaten) · 1869 Gesetz (Franz Joseph) · ab 1880 alle 10 Jahre · ab 2011 Registerzählung · 2021 letzte · 2031 nächste</dd>
+        <dt>4 Register</dt><dd><b>P</b>apa <b>B</b>aut <b>U</b>nser <b>G</b>artenhaus = Personenstand, Bildungsstand, Unternehmen, Gebäude und Wohnungen</dd>
+        <dt>Altersaufbau 2024 (alt → jung)</dt><dd>Hitler-Boom (D) · Kriegsloch (B) · Babyboomer (E) · 70er-Knick (A) · 90er-Knick (C)</dd>
+        <dt>2050</dt><dd>Ältere ↑ · Erwerbsfähige ↓ · Kinder kaum ↑</dd>
+        <dt>Abwanderungsregionen</dt><dd><b>Wald – Süd – Ost – Hoch</b> = Waldviertel, Südburgenland/Südsteiermark, Oststeiermark und Murtal, Kärntner Hochtäler</dd>
+        <dt>8 Zentralräume</dt><dd><b>W</b>ir <b>N</b>aschen <b>O</b>ft <b>G</b>ummibärchen, <b>K</b>ekse, <b>S</b>chokolade <b>I</b>m <b>R</b>egen = Wien, NÖ, OÖ, Graz, Kärnten, Salzburg, Inntal, Rheintal</dd>
+        <dt>4 Klimazonen</dt><dd><b>A</b>lpin = Alpen · <b>P</b>annonisch = Osten, pralle Sonne · <b>I</b>llyrisch = Süden, Richtung Italien · <b>M</b>itteleuropäisch = Norden, Meerwind aus Westen</dd>
+        <dt>Nordstau</dt><dd>Luft steigt, kühlt ab (0,5 °C pro 100 m), regnet auf der Wetterseite ab</dd>
+        <dt>Gletscher</dt><dd>Firn = Schnee, der in ca. 30 Jahren zu Eis wird · bis 200 m dick · ca. 900 Gletscher · wichtig für Wasser, Strom, Schutz, Tourismus</dd>
+        <dt>Tourismus</dt><dd><b>T</b>iroler <b>S</b>kifahrer <b>W</b>inken = Tirol, Salzburg, Wien · 1 : 3 Österreicher zu Ausländern · Hauptsaison Juli, August, Februar</dd>
+      </dl>
+    </details>
+    <button class="reset" id="reset">Fortschritt zurücksetzen</button>
+  </section>
+  <section id="quiz" class="hide">
+    <div class="top">
+      <button class="back" id="quit" aria-label="Zur Übersicht">← Übersicht</button>
+      <div class="bar"><i id="bar"></i></div>
+      <span class="cnt" id="cnt"></span>
+    </div>
+    <div class="card" id="card"></div>
+  </section>
+  <section id="result" class="hide"></section>
+</div>
+<div class="conf" id="conf"></div>
+<script>
+{
+// Fragen für das Geo-Quiz. mc: richtige Antwort zuerst · tf: wahr/falsch · ord: richtige Reihenfolge · srt: Kategorien + [Text, Kategorie-Index]
+const mc=(q,o,e)=>({t:'mc',q,o,e}),tf=(q,a,e)=>({t:'tf',q,a,e}),ord=(q,items,e)=>({t:'ord',q,items,e}),srt=(q,cats,items,e)=>({t:'srt',q,cats,items,e});
+
+const P1=[
+mc('Was ist Demographie?',['Die Lehre der Bevölkerungsverteilung und -zusammensetzung','Die Lehre vom Wetter und Klima','Die Lehre von den Gesteinen','Die Lehre vom Regieren eines Landes'],'Demographie beschreibt, wie viele Menschen wo leben und wie die Bevölkerung zusammengesetzt ist.'),
+srt('Beschreibt die Demographie die Bevölkerung mit diesem Merkmal?',['Merkmal','kein Merkmal'],[['Alter',0],['Geschlecht',0],['Lieblingsfarbe',1],['Familienstand',0],['Religion',0],['Schuhgröße',1],['Sprache',0],['Beruf/Ausbildung',0]],'Die 8 Merkmale: Alter, Geschlecht, Wohnort, Familienstand, Anzahl der Kinder, Beruf/Ausbildung, Religion, Sprache. Merksatz: Alle Guten Wichtel Feiern Am Bach Riesige Schneeballschlachten.'),
+mc('Was gibt die Geburtenrate an?',['Lebend geborene Kinder pro Jahr pro 1000 Einwohner','Kinder pro Frau','Geburten pro Monat in ganz Österreich','Geburten minus Sterbefälle'],'Raten zählen immer pro Jahr pro 1000 Einwohner. In Österreich laut Heft: 9–10.'),
+mc('Was gibt die Sterberate an?',['Sterbefälle pro Jahr pro 1000 Einwohner','Das durchschnittliche Sterbealter','Sterbefälle minus Geburten','Sterbefälle pro Monat in Wien'],'Auch die Sterberate liegt in Österreich bei 9–10.'),
+mc('Wie hoch ist die Fertilitätsrate in Österreich (2024)?',['1,3 Kinder pro Frau','2,1 Kinder pro Frau','3,3 Kinder pro Frau','0,9 Kinder pro Frau'],'Fertilitätsrate = Kinder pro Frau. 1,3 ist wenig: Ohne Zuwanderung würde Österreich schrumpfen.'),
+mc('Wie berechnet man die Geburtenbilanz?',['Geburten minus Sterbefälle','Zuzüge minus Wegzüge','Geburten plus Zuzüge','Sterbefälle minus Geburten'],'Mehr Geburten als Sterbefälle = positive Geburtenbilanz.'),
+mc('Wie berechnet man die Wanderungsbilanz?',['Zuzüge minus Wegzüge','Geburten minus Sterbefälle','Wegzüge minus Zuzüge','Zuzüge plus Geburten'],'Mehr Zuwanderung als Abwanderung = positive Wanderungsbilanz.'),
+mc('Was bedeutet Emigration?',['Abwanderung (Wegzug)','Zuwanderung (Zuzug)','Geburt','Volkszählung'],'Eselsbrücke: Emigration = Exit, also hinaus.'),
+mc('Was bedeutet Immigration?',['Zuwanderung (Zuzug)','Abwanderung (Wegzug)','Lebenserwartung','Auswanderung nach Amerika'],'Immigration = Zuwanderung, Emigration = Abwanderung.'),
+mc('Winterberg hat am 1. Jänner 1724 Einwohner. Im Jahr: 21 Geburten, 18 Todesfälle, 9 Zuzüge, 5 Wegzüge. Wie viele Einwohner sind es am 31. Dezember?',['1731','1727','1717','1757'],'Geburtenbilanz 21 − 18 = +3, Wanderungsbilanz 9 − 5 = +4. 1724 + 3 + 4 = 1731.'),
+mc('Bergdorf: 18 Geburten und 27 Sterbefälle. Wie lautet die Geburtenbilanz?',['−9 (negativ)','+9 (positiv)','+45','−27'],'18 − 27 = −9. Es sterben mehr Menschen, als geboren werden.'),
+tf('Österreichs Bevölkerung wächst vor allem, weil viele Kinder geboren werden.',false,'Falsch: Geburten- und Sterberate sind fast gleich hoch (je 9–10). Österreich wächst fast nur durch Zuwanderung.'),
+mc('Wie hoch ist die Lebenserwartung in Österreich ungefähr?',['Männer ca. 79, Frauen ca. 84 Jahre','Männer ca. 84, Frauen ca. 79 Jahre','Beide ca. 70 Jahre','Männer ca. 90, Frauen ca. 95 Jahre'],'Frauen leben im Schnitt etwa 5 Jahre länger als Männer.'),
+mc('Wie viele Einwohner hat Österreich ungefähr?',['9,1 Millionen','8,4 Millionen','12 Millionen','2 Millionen'],'8,4 Millionen waren es 2011. Heute sind es rund 9,1 Millionen.'),
+mc('Welches Bundesland hat die wenigsten Einwohner?',['Burgenland','Vorarlberg','Kärnten','Salzburg'],'Die meisten Einwohner hat Wien, die wenigsten das Burgenland.'),
+mc('Welches ist das westlichste Bundesland?',['Vorarlberg','Tirol','Salzburg','Kärnten'],'Westlichstes: Vorarlberg. Südlichstes: Kärnten.'),
+mc('Um welches Jahr hatte Österreich 8 Millionen Einwohner?',['um 2000','um 1960','um 1900','2022'],'5 Mio. um 1880 · 6 Mio. um 1900 · 7 Mio. um 1960 · 8 Mio. um 2000 · 9 Mio. 2022.'),
+mc('Wie viele Einwohner wird Österreich laut Prognose 2050 ungefähr haben?',['ca. 10 Millionen','ca. 8 Millionen','ca. 15 Millionen','ca. 9,1 Millionen'],'Die Kurve im Buch (S. 6) steigt bis 2050 auf etwa 10 Millionen.'),
+srt('Erhöht oder senkt das die Bevölkerungszahl?',['erhöht (+)','senkt (−)'],[['Geburten',0],['Sterbefälle',1],['Zuwanderung',0],['Abwanderung',1]],'Geborene und Zugezogene kommen dazu, Gestorbene und Weggezogene gehen weg.'),
+srt('Was beeinflusst was? (Buch S. 7, M2)',['Sterbefälle','Zuwanderung'],[['Medizin',0],['Arbeitsplätze',1],['Ernährung',0],['Sicherheit',1],['Katastrophen',0],['Wohnungen',1],['Altersaufbau',0],['besseres Leben',1]],'Sterbefälle: Altersaufbau, Medizin, Ernährung, Katastrophen. Zuwanderung: Arbeitsplätze, Wohnungen, Sicherheit, besseres Leben.'),
+srt('Ein Bürgerkrieg bricht aus. Was passiert?',['steigt','sinkt'],[['Geburten',1],['Sterbefälle',0],['Zuwanderung',1],['Abwanderung',0]],'Krieg: weniger Geburten und Zuwanderung, mehr Sterbefälle und Abwanderung.'),
+mc('Was ergeben Geburten, Sterbefälle, Zuwanderung und Abwanderung zusammen?',['Die Gesamtbevölkerung (demographische Gesamtrechnung)','Die Fertilitätsrate','Die Lebenserwartung','Den Altersaufbau'],'Geburten + Sterbefälle = natürliche Bevölkerungsentwicklung. Zu- + Abwanderung = Migration.'),
+mc('Wie nennt man Geburten und Sterbefälle zusammen?',['Natürliche Bevölkerungsentwicklung','Migration','Wanderungsbilanz','Suburbanisierung'],'Zu- und Abwanderung zusammen heißen Migration (Wanderung).'),
+tf('Der Bezirk Zwettl im Waldviertel hatte 2024 weniger Einwohner als 2011.',true,'Richtig: von 43 707 (2011) auf ca. 41 700 (2024). Das Waldviertel ist eine Abwanderungsregion.'),
+mc('Welches Bundesland wächst am stärksten und hat seit 2024 über 2 Millionen Einwohner?',['Wien','Niederösterreich','Tirol','Oberösterreich'],'Laut den Zeitungsausschnitten (Buch S. 6) wächst Wien am stärksten.')
+];
+
+const P2=[
+srt('Volkszählung oder Registerzählung?',['Volkszählung','Registerzählung'],[['mit Fragebögen',0],['große Datenvielfalt',0],['günstig',1],['schnell',1],['schlechter Rücklauf',0],['Falschangaben möglich',0],['abhängig von der Aktualität der Datenbank',1],['Daten aus bestehenden Datenbanken',1],['teuer',0]],'Volkszählung: + Datenvielfalt, − lange, teuer, Rücklauf, Falschangaben. Registerzählung: + günstig, genau, schnell, − weniger Datenvielfalt, Aktualität.'),
+mc('Was ist der Mikrozensus?',['Eine Schnellschätzung, vergleichbar mit Hochrechnungen bei Wahlen','Eine Zählung aller Gebäude','Eine Volkszählung mit Fragebögen alle 10 Jahre','Ein Register für Geburten'],'Mikrozensus = Schnellschätzung, wie eine Wahlprognose.'),
+mc('Warum ließ Maria Theresia 1754 die Bevölkerung zählen?',['Um die wehrfähigen Männer für den Militärdienst zu erfassen','Um Steuern für den Tourismus zu berechnen','Um Schulen zu planen','Um die Pensionen zu berechnen'],'Die erste Volkszählung in Österreich diente dem Militär.'),
+ord('Bring die Geschichte der Zählung in die richtige Reihenfolge.',['erste Volkszählung unter Maria Theresia','Volkszählungsgesetz von Franz Joseph I.','ab jetzt Volkszählung alle zehn Jahre','Umstellung auf die Registerzählung','letzte Registerzählung','nächste Registerzählung'],'1754 – 1869 – ab 1880 – ab 2011 – 2021 – 2031. Merksatz: Maria Theresia zählte Soldaten, Franz Joseph machte ein Gesetz, seit 2011 zählt der Computer.'),
+mc('Wann findet die nächste Registerzählung statt?',['2031','2026','2041','2030'],'Sie findet alle zehn Jahre statt. Die letzte war 2021.'),
+mc('Warum hat man 2011 die Fragebögen durch die Registerzählung ersetzt?',['Um Zeit und Geld zu sparen und die Daten zu schützen','Weil niemand mehr lesen konnte','Weil die EU es verboten hat','Weil es keine Ämter mehr gab'],'Zeit sparen, Geld sparen, Datenschutz.'),
+mc('Welche Bundesanstalt sammelt die Daten in Registern?',['Statistik Austria','Das Finanzamt','Die Österreich Werbung','Das Bundesheer'],'Statistik Austria erhebt Daten zu Bevölkerung, Industrie, Tourismus, Verkehr.'),
+mc('Warum bekommt jede Person einen 172-stelligen Code?',['Damit die Daten anonym bleiben','Damit man sie leichter anrufen kann','Weil das die Steuernummer ist','Damit man sie im Internet findet'],'So kann niemand auf eine bestimmte Person schließen.'),
+mc('In welches Register kommen Studienabschlüsse?',['Bildungsstandregister','Unternehmensregister','Personenstandsregister','Gebäude- und Wohnungsregister'],'Auch Pflichtschulabschlüsse kommen ins Bildungsstandregister.'),
+mc('In welches Register kommt die Zahl der Arbeitskräfte eines Betriebs?',['Unternehmensregister','Bildungsstandregister','Gebäude- und Wohnungsregister','Personenstandsregister'],'Auch Standort und Größe von Betrieben stehen im Unternehmensregister.'),
+mc('In welches Register kommen Geburten und Eheschließungen?',['Zentrales Personenstandsregister (im Heft: Melderegister)','Bildungsstandregister','Unternehmensregister','Gebäude- und Wohnungsregister'],'Merksatz: Papa Baut Unser Gartenhaus = Personenstand, Bildungsstand, Unternehmen, Gebäude/Wohnungen.'),
+mc('In welches Register kommt das Alter von Gebäuden?',['Gebäude- und Wohnungsregister','Unternehmensregister','Personenstandsregister','Bildungsstandregister'],'Auch die Größe von Wohnungen steht dort.'),
+mc('Was zeigt die waagrechte Achse beim Altersaufbau?',['Die Zahl der Menschen eines Jahrgangs (links Männer, rechts Frauen)','Das Alter','Die Geburtsjahrgänge','Die Jahre 1925 bis 2024'],'Die senkrechte Achse zeigt Alter und Geburtsjahrgang.'),
+tf('Beim Altersaufbau ist auf der senkrechten Achse jedes einzelne Jahr beschriftet.',false,'Falsch: Beschriftet ist nur jedes fünfte Jahr. Achtung beim Ablesen!'),
+ord('Altersaufbau 2024: Bring die Ereignisse in die richtige Reihenfolge (das Älteste zuerst).',['Babyboom nach dem Einmarsch Hitlers','Geburtenausfall am Kriegsende','Babyboom ab dem Staatsvertrag 1955','Geburtenrückgang der 1970er','Geburtenrückgang ab 1990'],'D – B – E – A – C. Merksatz: Hitler-Boom, Kriegsloch, Babyboomer, 70er-Knick, 90er-Knick.'),
+mc('Der breite „Bauch“ im Altersaufbau 2024 (Geburtsjahre 1955–1970) zeigt …',['den Babyboom nach dem Staatsvertrag','den Geburtenausfall im Krieg','den Geburtenrückgang ab 1990','den Babyboom nach 1938'],'Das sind die Babyboomer. Sie sind 2024 etwa 54 bis 69 Jahre alt.'),
+mc('Der Einschnitt bei den Geburtsjahren um 1945 zeigt …',['den Geburtenausfall am Ende des Zweiten Weltkriegs','den Babyboom nach dem Staatsvertrag','den Geburtenrückgang der 1970er','einen Fehler im Diagramm'],'Am Kriegsende und in der Nachkriegszeit kamen wenige Kinder zur Welt.'),
+mc('Wer zählt zu den Erwerbsfähigen?',['Menschen von 15 bis 64 Jahren','Menschen von 0 bis 14 Jahren','Menschen über 65 Jahren','Menschen von 18 bis 60 Jahren'],'Kinder 0–14 · Erwerbsfähige 15–64 · Ältere ab 65.'),
+srt('Prognose bis 2050: Was passiert mit der Gruppe?',['nimmt zu','nimmt ab','nimmt kaum zu'],[['Ältere (über 65)',0],['Erwerbsfähige (15–64)',1],['Kinder und Jugendliche (0–14)',2]],'Merksatz: oben dicker, Mitte dünner, unten fast gleich.'),
+tf('In den höheren Altersgruppen gibt es mehr Frauen als Männer.',true,'Richtig. Bei Kindern und jungen Leuten gibt es dagegen etwas mehr Männer. Überschüsse sind dunkler gefärbt.'),
+mc('Warum gibt es in reichen Ländern immer mehr ältere Menschen?',['Die Menschen leben länger und es werden wenige Kinder geboren','Es wandern nur alte Menschen zu','Alle Kinder ziehen ins Ausland','Weil die Registerzählung falsch zählt'],'Bessere Medizin und Ernährung, nur 1,3 Kinder pro Frau, und die Babyboomer werden alt.'),
+mc('Wofür nutzt man die Ergebnisse der Registerzählung?',['Für Prognosen, z. B. ob mehr Schulen oder Altersheime gebaut werden','Für Wahlen','Für die Wettervorhersage','Für die Steuerrückzahlung'],'Viele Junge: mehr Kindergärten und Schulen. Viele Alte: mehr Altersheime.'),
+srt('Prognose bis 2050 (Karte M2): wahr oder falsch?',['wahr','falsch'],[['Im Westen steigt die Zahl stärker als im Osten',1],['Das Waldviertel verliert Einwohner',0],['Kärnten wächst nur rund um Klagenfurt und Villach',0],['Rund um alle Landeshauptstädte nimmt sie ab',1]],'Am stärksten wächst der Raum Wien. Die Landeshauptstädte wachsen.'),
+mc('Was braucht ein Gebiet mit starker Zuwanderung laut Buch?',['Mehr Wohnraum und medizinische Einrichtungen','Weniger Schulen','Weniger Busse','Mehr Gletscher'],'Abwanderungsgebiete fördert man dagegen mit Bildungsangebot und öffentlichem Verkehr.')
+];
+
+const P3=[
+mc('Wie funktioniert der Generationenvertrag (Umlagesystem)?',['Die Berufstätigen zahlen die Pensionen der heutigen Pensionisten','Jeder spart sich seine eigene Pension an','Der Staat druckt Geld für die Pensionen','Kinder zahlen ihren Eltern die Pension direkt'],'Arbeitende sparen ihre eigene Pension NICHT an.'),
+mc('Wie viele Erwerbspersonen kamen 2024 auf einen Pensionisten?',['3,3','2,2','1,3','5,0'],'2050 werden es nur noch 2,2 sein.'),
+mc('Wie viele Erwerbspersonen werden 2050 auf einen Pensionisten kommen?',['2,2','3,3','4,1','1,0'],'Weniger Arbeitende müssen dann für mehr Pensionisten zahlen.'),
+srt('Ist das ein Grund, warum Demographie für den Staat wichtig ist?',['ja','nein'],[['Kindergartenplätze planen',0],['Pensionsvorsorge',0],['Landesverteidigung',0],['Wettervorhersage',1],['Anzahl der Fachkräfte',0],['Wirtschaftswachstum',0],['Fußballergebnisse',1]],'Planung staatlicher Leistungen, Fachkräfte, Pensionen, Landesverteidigung, Wirtschaftswachstum.'),
+srt('Grund für Zuwanderung oder für Abwanderung?',['Zuwanderung','Abwanderung'],[['Chancen auf Arbeit',0],['große Betriebsschließung',1],['Ausbildung (höhere Schulen, Unis)',0],['fehlende Kinderbetreuungsplätze',1],['Freizeitangebot',0],['fehlende Infrastruktur',1]],'Arbeit, Ausbildung und Freizeit ziehen Menschen an. Fehlt das, gehen sie weg.'),
+srt('Abwanderungsregion oder wachsende Region?',['Abwanderung','wächst'],[['Waldviertel',0],['Wien und Umland',1],['Kärntner Hochtäler',0],['Rheintal',1],['Oststeiermark und Murtal',0],['Graz und Umgebung',1],['Südburgenland',0],['Inntal',1]],'Merksatz für die Abwanderung: Wald – Süd – Ost – Hoch.'),
+srt('Folge von Abwanderung oder von Zuwanderung?',['Abwanderung','Zuwanderung'],[['weniger Busverbindungen',0],['überfüllte Schulen und Spitäler',1],['Geschäfte sperren zu',0],['Wohnraum wird knapp und teuer',1],['weniger Betriebe zahlen Steuern',0],['Kanal- und Stromnetz reichen nicht',1]],'Abwanderung ist ein Teufelskreis: weniger Angebot, noch mehr Menschen gehen.'),
+srt('Hilft das gegen Abwanderung?',['hilft','hilft nicht'],[['Kinderbetreuung ausbauen',0],['Betriebe ansiedeln',0],['Busverbindungen streichen',1],['Verkehrsanbindung verbessern',0],['Arztpraxis schließen',1],['Vereine und Ortsgemeinschaft fördern',0]],'Maßnahmen: Angebote für Familien, Betriebe, Verkehr, Bildung und Medizin, Vereine.'),
+mc('Was ist ein Zentrum?',['Ein übergeordneter Ort mit Versorgungsfunktion für sein Umland','Eine zentrumsferne Region','Die Mitte eines Landes auf der Landkarte','Ein Ort ohne Arbeitsplätze'],'Es bietet Arbeitsplätze, Verwaltung, Handel und Dienstleistungen, Gesundheit, Bildung.'),
+mc('Was ist die Peripherie?',['Eine zentrumsferne Region, die auf Zentren angewiesen ist','Das Gebiet direkt rund um eine Stadt','Die Hauptstadt eines Bundeslandes','Ein Einkaufszentrum'],'Peripherie = weit weg vom Zentrum.'),
+mc('Was ist das Umland?',['Es umgibt die Zentren und ist eng mit ihnen verflochten','Ein Gebiet im Ausland','Ein Gebiet weit weg von jeder Stadt','Der Wald rund um eine Stadt'],'Zentrum versorgt · Peripherie ist weit weg · Umland liegt rundherum.'),
+mc('Wo bilden sich Zentren?',['An Verkehrsknotenpunkten und an Orten, die leicht zu verteidigen und zu versorgen sind','Auf hohen Berggipfeln','Nur am Meer','Wo es am wenigsten regnet'],'Zum Beispiel an Handelswegen, an Flüssen oder an natürlichen Häfen.'),
+mc('Was ist Suburbanisierung?',['Menschen, vor allem junge Familien, ziehen aus der Stadt in die Vororte','Menschen ziehen vom Land in die Stadt','Eine Stadt wird abgerissen','Ein Dorf wird zur Stadt erklärt'],'So verbinden sie die Vorteile von Stadt und Land.'),
+mc('Was bedeutet Urbanisierung?',['Verstädterung','Abwanderung','Bevölkerungsrückgang','Vergletscherung'],'In Österreich lebt der Großteil der Menschen in Städten.'),
+mc('Wenn Österreich nur 100 Einwohner hätte: Wie viele würden in Wien leben?',['22','40','3','50'],'Wien 22 · Graz 3 · Linz 2 · Salzburg und Innsbruck je 1,5.'),
+mc('Wenn Österreich nur 100 Einwohner hätte: Wie viele würden in Groß- und Mittelstädten leben?',['40','29','31','22'],'40 in Städten über 20 000 Einwohnern, 31 in Zwischenregionen, 29 auf dem Land.'),
+mc('Wie viele wirtschaftliche Zentralräume gibt es in Österreich?',['8','4','9','12'],'Merksatz: Wir Naschen Oft Gummibärchen, Kekse, Schokolade Im Regen.'),
+mc('Zu welchem Zentralraum gehört Enns?',['Oberösterreichischer Zentralraum','Salzburger Zentralraum','Niederösterreichischer Zentralraum','Unteres Inntal'],'Linz – Steyr – Wels. Enns liegt dazwischen.'),
+mc('Zu welchem Zentralraum gehört Bruck an der Mur?',['Graz / Mur-Mürz-Furche','Kärntner Zentralraum','Wien / Wiener Becken','Oberösterreichischer Zentralraum'],'Graz – Leoben – Kapfenberg.'),
+mc('Zu welchem Zentralraum gehört Kufstein?',['Unteres Inntal','Rheintal','Salzburger Zentralraum','Kärntner Zentralraum'],'Innsbruck – Kufstein.'),
+mc('Zu welchem Zentralraum gehört Traiskirchen?',['Wien / Wiener Becken','Niederösterreichischer Zentralraum','Graz / Mur-Mürz-Furche','Oberösterreichischer Zentralraum'],'Korneuburg – Wiener Neustadt. Traiskirchen liegt im Wiener Becken.'),
+mc('Welche Städte gehören zum Rheintal?',['Bregenz – Dornbirn – Feldkirch','Linz – Steyr – Wels','Klagenfurt – Villach','Krems – St. Pölten'],'Das Rheintal liegt in Vorarlberg.'),
+mc('Welche Städte gehören zum Niederösterreichischen Zentralraum?',['Krems – St. Pölten','Korneuburg – Wiener Neustadt','Salzburg – Hallein','Graz – Leoben'],'Achtung: Korneuburg und Wiener Neustadt gehören zum Wiener Becken.'),
+mc('Wo lebt der Großteil der Menschen in Österreich?',['Im Flachland: im Osten und im Alpenvorland','In den Kärntner Hochtälern','Auf über 1500 m Seehöhe','Gleichmäßig über das ganze Land verteilt'],'Dazu kommen die Zentren Graz, Inntal und Rheintal.'),
+tf('Die wachsenden Regionen wachsen vor allem durch internationale Migration.',true,'Richtig, so steht es in deinem Heft.')
+];
+
+const P4=[
+mc('Was ist Klima?',['Der Durchschnitt des Wetters über einen langen Zeitraum (meist ab 30 Jahre)','Das Wetter von heute','Die Temperatur um 12 Uhr mittags','Die Regenmenge an einem Tag'],'Wetter = jetzt. Klima = Durchschnitt über mindestens 30 Jahre.'),
+mc('Was zeigt ein Klimadiagramm?',['Temperatur als Kurve und Niederschlag als Säulen','Wind als Kurve und Sonne als Säulen','Luftdruck und Wolken','Temperatur als Säulen und Schnee als Kurve'],'Niederschlag wird in mm pro m² gemessen, jeweils für jeden Monat.'),
+mc('In welcher Klimazone der Erde liegt Österreich?',['In der gemäßigten Zone','In den Tropen','In der Polarzone','In der Wüstenzone'],'Die gemäßigte Zone ist von den vier Jahreszeiten geprägt.'),
+ord('Nordstau: Bring die Schritte in die richtige Reihenfolge.',['Nordwestwinde bringen feuchte Luft','Die Luft muss an den Alpen aufsteigen','Die Luft kühlt ab (ca. 0,5 °C pro 100 m)','Kalte Luft kann weniger Feuchtigkeit halten','Es regnet auf der Wetterseite'],'Darum regnet es am Alpennordrand so viel.'),
+mc('Um wie viel kühlt aufsteigende Luft laut Heft ungefähr ab?',['ca. 0,5 °C pro 100 m','ca. 5 °C pro 100 m','ca. 0,5 °C pro 1000 m','ca. 10 °C pro 100 m'],'Je höher, desto kälter: ca. 0,5 °C pro 100 Höhenmeter.'),
+mc('Was bedeutet „Nordstau“?',['Feuchte Luft staut sich an den Nordalpen, es regnet dort viel','Ein Stau auf der Autobahn im Norden','Kalte Luft aus dem Norden bringt Schnee nach Wien','Ein trockener Wind im Süden'],'Wetterlage Nordstau = viel Regen entlang der Nordalpen.'),
+srt('Welcher Klimaeinfluss?',['ozeanisch','kontinental'],[['kommt aus dem Westen',0],['kommt aus dem Osten',1],['macht das Klima milder',0],['im Inneren der Kontinente sehr trocken',1],['bringt viel Feuchtigkeit',0],['heizt sich stark auf und kühlt schnell ab',1]],'Wasser speichert Wärme gut, Land schlecht.'),
+mc('Was ist ein Adriatief?',['Ein Regensturm aus der Adria, der Starkregen und Schnee an die Südseite der Alpen bringt','Ein tiefes Tal in Kärnten','Ein trockener Ostwind','Ein See in Italien'],'Das ist der mediterrane Einfluss (Mittelmeerklima).'),
+mc('Was bringt der mediterrane Einfluss nach Österreich?',['Viel Herbst- und Winterregen im Südosten','Den Nordstau an den Nordalpen','Trockene, kalte Winter im Osten','Schnee im Hochsommer'],'In der Südoststeiermark sind Spätsommer und Herbst feuchter und milder, gut für den Obstanbau.'),
+mc('Heiße, trockene Sommer, kalte, schneearme Winter, im Osten. Welche Klimazone?',['pannonisches Klima','illyrisches Klima','alpines Klima','mitteleuropäisches Übergangsklima'],'Pannonisch = Osten, kontinentaler Einfluss.'),
+mc('Kurze, kühle Sommer, lange, kalte Winter, viel Niederschlag. Welche Klimazone?',['alpines Klima','pannonisches Klima','illyrisches Klima','mitteleuropäisches Übergangsklima'],'Wegen der großen Höhe. Der Niederschlag nimmt mit der Höhe zu.'),
+mc('Häufige Winde aus Westen und Nordwesten bringen Regen, im Norden Österreichs. Welche Klimazone?',['mitteleuropäisches Übergangsklima','pannonisches Klima','illyrisches Klima','alpines Klima'],'Ozeanischer Einfluss. Der Regen nimmt nach Osten hin ab.'),
+mc('Mehr Sonnentage, sehr milder Herbst, starke Winterniederschläge vom Mittelmeer. Welche Klimazone?',['illyrisches Klima','pannonisches Klima','alpines Klima','mitteleuropäisches Übergangsklima'],'Illyrisch = Süden, Mittelmeereinfluss.'),
+mc('Wo liegt das illyrische Klima?',['Im Süden: Unterkärnten und Süd(ost)steiermark','Im Osten: Wien und Nordburgenland','Im Westen: Vorarlberg','Im Norden: Mühl- und Waldviertel'],'Eselsbrücke: Illyrisch = im Süden, Richtung Italien.'),
+mc('Wo liegt das pannonische Klima?',['Im Osten: Wien, Weinviertel, Nordburgenland','In Tirol','Im Mühlviertel','In Kärnten'],'Pannonisch = Osten, pralle Sonne, trocken.'),
+tf('Österreich hat vier Klimazonen, obwohl im Heft nur drei stehen.',true,'Richtig: Dazu kommt das illyrische Klima (Arbeitsblatt und Buch).'),
+mc('Klimadiagramm: 115 m, 10,1 °C, 612 mm. Welcher Ort ist das?',['Neusiedl am See (pannonisch)','Obergurgl (alpin)','Ried im Innkreis (mitteleuropäisch)','Deutschlandsberg (illyrisch)'],'Am tiefsten, am wärmsten, am trockensten = pannonisch.'),
+mc('Klimadiagramm: 1950 m, 1,7 °C, 847 mm. Welcher Ort ist das?',['Obergurgl (alpin)','Ried im Innkreis (mitteleuropäisch)','Neusiedl am See (pannonisch)','Deutschlandsberg (illyrisch)'],'Sehr hoch, sehr kalt. Obergurgl ist ein Bergdorf in Tirol.'),
+mc('Klimadiagramm: 410 m, 9,3 °C, 1153 mm, viel Regen auch im Herbst. Welcher Ort ist das?',['Deutschlandsberg (illyrisch)','Ried im Innkreis (mitteleuropäisch)','Neusiedl am See (pannonisch)','Obergurgl (alpin)'],'Am meisten Niederschlag, Herbst- und Winterregen = illyrisch.'),
+mc('Klimadiagramm: 435 m, 7,7 °C, 958 mm. Welcher Ort ist das?',['Ried im Innkreis (mitteleuropäisch)','Obergurgl (alpin)','Deutschlandsberg (illyrisch)','Neusiedl am See (pannonisch)'],'Achtung: Auf deinem Arbeitsblatt war das zuerst vertauscht. Ried liegt auf 435 m.'),
+mc('Wo werden in Österreich die höchsten Niederschläge gemessen?',['Am Alpennordrand','Im Weinviertel','Am Neusiedler See','In den inneralpinen Tälern'],'Dort staut sich die feuchte Luft aus dem Westen.'),
+mc('Was ist Firn?',['Schnee, der mehrere Jahre überdauert und in ca. 30 Jahren zu Eis wird','Frisch gefallener Neuschnee','Eis, das ins Tal rutscht','Ein Bohrkern aus Eis'],'Firn ist die Vorstufe von Gletschereis.'),
+mc('Wie dick ist das Gletschereis in Österreich höchstens?',['bis 200 m','5 km²','bis 3 km','bis 20 m'],'Achtung: 5 km² ist eine Fläche, keine Dicke!'),
+mc('Wie viele Gletscher gibt es heute noch in Österreich?',['ca. 900','ca. 30','ca. 9000','ca. 150'],'Davon gelten 30 als „groß“ (mehr als 5 km² Eisfläche).'),
+mc('Wann waren fast alle Gletscher doppelt so groß wie heute?',['In der kleinen Eiszeit vor ca. 150 Jahren','In der letzten großen Eiszeit vor ca. 10 000 Jahren','Im Jahr 2012','Vor ca. 5000 Jahren'],'Die letzte GROSSE Eiszeit war vor ca. 10 000 Jahren. Die KLEINE Eiszeit vor ca. 150 Jahren.'),
+mc('Warum ist „Der Gletscher zieht sich zurück“ irreführend?',['Er fließt immer nach unten, nur sein Ende wandert nach oben, weil unten mehr schmilzt','Gletscher bewegen sich gar nicht','Gletscher fließen bergauf','Gletscher wachsen in Wirklichkeit'],'Schmilzt an der Zunge mehr, als oben nachkommt, wandert das Ende nach oben.'),
+mc('Warum sind die Bohrkerne aus der größten Tiefe am begehrtesten?',['Sie sind am ältesten und zeigen am weitesten in die Vergangenheit','Sie sind am saubersten','Sie schmelzen am langsamsten','Sie enthalten Gold'],'Eisbohrkerne geben Informationen über zehntausende Jahre.'),
+srt('Wird das im Gletschereis gespeichert?',['ja','nein'],[['Lufteinschlüsse',0],['Saharastaub',0],['Vulkanasche',0],['Schadstoffe',0],['Fernsehbilder',1],['jahrtausendealtes Holz',0]],'Gletscher sind Klimaarchive, wie Jahresringe.'),
+srt('Ist das eine Bedeutung von Gletschern?',['ja','nein'],[['Trinkwasserversorgung',0],['Energieversorgung',0],['Katastrophenschutz',0],['Tourismus',0],['Weinbau',1]],'Merksatz: Wasser, Strom, Schutz, Tourismus.'),
+mc('Wie alt ist die Gletschermumie „Ötzi“ ungefähr?',['ca. 5000 Jahre','ca. 150 Jahre','ca. 10 000 Jahre','ca. 500 Jahre'],'Ötzi liefert viele Infos über das Leben vor ca. 5000 Jahren.')
+];
+
+const P5=[
+mc('In welchem Monat gibt es die meisten Nächtigungen?',['August','Februar','Dezember','Juli'],'Stand 2025: August am meisten, November am wenigsten.'),
+mc('In welchem Monat gibt es die wenigsten Nächtigungen?',['November','April','Jänner','Juni'],'November ist Nebensaison.'),
+srt('Hauptsaison oder Nebensaison?',['Hauptsaison','Nebensaison'],[['Juli',0],['August',0],['Februar',0],['April/Mai',1],['November',1]],'Hauptsaison: Juli, August, Februar. Nebensaison: April/Mai, November.'),
+mc('Was zeigt die Reiseverkehrsbilanz?',['Wie viel Geld durch den Tourismus zwischen einem Land und dem Ausland fließt','Wie viele Touristen mit dem Zug reisen','Wie viele Hotels es gibt','Wie viele Nächtigungen es im August gibt'],'Sie ist ein Teil der Zahlungsbilanz eines Landes.'),
+tf('Österreichs Reiseverkehrsbilanz war 2025 positiv.',true,'Richtig: Ausländische Touristen gaben in Österreich mehr aus als Österreicher im Ausland.'),
+ord('Bring die drei Bundesländer mit den meisten Nächtigungen in die richtige Reihenfolge (meiste zuerst).',['Tirol','Salzburg','Wien'],'Tirol ca. 32 %, Salzburg ca. 20 %, Wien ca. 13 %. Merksatz: Tiroler Skifahrer Winken.'),
+mc('Wie ist das Verhältnis der Nächtigungen von Österreichern zu Ausländern?',['ca. 1 : 3','ca. 1 : 1','ca. 3 : 1','ca. 1 : 10'],'25,7 % Österreicher, 74,3 % Ausländer.'),
+mc('Welches Bundesland hat die meisten ausländischen Gäste?',['Tirol','Wien','Salzburg','Kärnten'],'Tirol: fast 46 Millionen Nächtigungen von ausländischen Gästen.'),
+mc('Welches Bundesland hat in absoluten Zahlen die meisten einheimischen Gäste?',['Steiermark','Tirol','Burgenland','Wien'],'Steiermark: 7 752 183 Nächtigungen von Österreichern.'),
+mc('Wo kommen rund 3/4 der Gäste aus Österreich selbst?',['Burgenland und Niederösterreich','Tirol und Salzburg','Wien und Vorarlberg','Kärnten und Tirol'],'In Prozent haben Burgenland und Niederösterreich die meisten einheimischen Gäste.'),
+mc('Woher kommen die meisten Gäste in Österreich?',['Aus Deutschland','Aus den USA','Aus Österreich selbst','Aus der Schweiz'],'Danach kommen Gäste aus Österreich selbst, dann z. B. aus den Niederlanden, der Schweiz und den USA.'),
+mc('Wie hat sich der Wintertourismus seit 1973 entwickelt?',['Er ist stark gewachsen und liegt heute etwa gleichauf mit dem Sommer','Er ist stark geschrumpft','Er war immer gleich hoch','Es gab 1973 noch keinen Wintertourismus'],'1973 war der Sommer etwa dreimal so stark. Heute sind beide etwa gleich.'),
+mc('Was hat 2020–2022 zu einem starken Einbruch bei den Nächtigungen geführt?',['Die COVID-19-Pandemie','Ein schneearmer Winter','Die Registerzählung','Ein Hochwasser in Tirol'],'Besonders die Wintersaisonen waren stark geschwächt.'),
+srt('Zillertal: Vorteil oder Nachteil des Tourismus?',['Vorteil','Nachteil'],[['hoher Wohlstand',0],['Belastung der Gletscher',1],['Anlagen werden auch im Sommer genutzt',0],['hoher Energiebedarf der Seilbahnen',1],['Zersiedelung durch Hotels',1],['Arbeitsplätze',0],['starke Abhängigkeit vom Tourismus',1],['künstliche Beschneiung',1]],'Ganzjahrestourismus verteilt die Gäste besser, die Abhängigkeit bleibt aber.'),
+mc('Was ist eine Panoramakarte?',['Eine nicht maßstabsgetreue Darstellung der Landschaft in 3D','Eine genaue Straßenkarte','Eine Klimakarte','Eine Karte mit allen Hotels'],'Fachbegriff aus dem Buch, S. 29.'),
+mc('Warum fördert man im Zillertal auch den Sommertourismus?',['Um die Gäste übers Jahr zu verteilen und auf den Klimawandel zu reagieren','Weil es im Winter nie Schnee gibt','Weil Sommergäste mehr zahlen','Weil Skifahren verboten wurde'],'So werden Lifte, Hotels und Freizeitanlagen nicht nur im Winter genutzt.'),
+mc('Was ist ein Hitzetag?',['Ein Tag mit mindestens 30 °C Höchsttemperatur','Ein Tag mit mindestens 25 °C','Ein Tag ganz ohne Regen','Ein Tag mit über 40 °C'],'Hitzetag = Tageshöchsttemperatur ≥ 30 °C.'),
+mc('Wo kommen bis 2065 die meisten Hitzetage dazu?',['Im pannonischen und illyrischen Klima (Osten und Südosten)','Im Hochgebirge','Am Alpennordrand','In Vorarlberg'],'Vor allem in den tiefen, warmen Lagen im Osten und Südosten.'),
+srt('Ist das eine Folge des Klimawandels für den Tourismus?',['ja','nein'],[['zu wenig Schnee in niedrigen Lagen',0],['Gletscher schmelzen',0],['mehr Hangrutschungen und Hochwasser',0],['viel mehr Schnee in Wien',1],['längere Sommersaison in den Bergen',0]],'Die Unternehmen und Regionen müssen sich an diese Veränderungen anpassen.'),
+mc('Wappen: drei schwarze Löwen auf Gold, daneben rot-weiß-rot. Welches Bundesland?',['Kärnten','Salzburg','Oberösterreich','Burgenland'],'Kärnten hat DREI Löwen, Salzburg nur EINEN.'),
+mc('Wappen: ein schwarzer Löwe auf Gold, daneben rot-weiß-rot. Welches Bundesland?',['Salzburg','Kärnten','Tirol','Steiermark'],'Ein Löwe = Salzburg.'),
+mc('Wappen: ein weißer Panther auf grünem Grund. Welches Bundesland?',['Steiermark','Tirol','Vorarlberg','Niederösterreich'],'Grün-weiß sind die Farben der Steiermark.'),
+mc('Wappen: fünf goldene Adler auf blauem Grund. Welches Bundesland?',['Niederösterreich','Oberösterreich','Burgenland','Wien'],'Niederösterreich.'),
+mc('Wappen: ein roter Adler auf weißem Grund. Welches Bundesland?',['Tirol','Burgenland','Salzburg','Kärnten'],'Tirol: Adler auf WEISS. Burgenland: Adler auf GOLD.'),
+mc('Segelkurs am Neusiedler See im August: warm, es regnet nie. Welches Klima passt?',['pannonisch','alpin','illyrisch','mitteleuropäisches Übergangsklima'],'Der Osten ist im Sommer heiß und trocken.'),
+mc('Sommerurlaub am Wörthersee: warm und sonnig wie am Mittelmeer. Welches Klima passt?',['illyrisch','pannonisch','alpin','mitteleuropäisches Übergangsklima'],'Der Wörthersee liegt in Unterkärnten = illyrisch.'),
+mc('Therme in Bad Schönau im Oktober. Welche Urlaubsart ist das?',['Wellnessurlaub','Wintersporturlaub','Badeurlaub am See','Städteurlaub'],'Bei einer Therme spielt das Wetter keine Rolle.')
+];
+
+
+
+const SV=(p)=>`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const ICON={
+ppl:SV('<circle cx="24" cy="14" r="5"/><path d="M15 38v-6a9 9 0 0 1 18 0v6"/><circle cx="11" cy="19" r="4"/><path d="M4 38v-4a7 7 0 0 1 9-6.7"/><circle cx="37" cy="19" r="4"/><path d="M44 38v-4a7 7 0 0 0-9-6.7"/>'),
+pyr:SV('<path d="M24 6v36"/><path d="M20 10h8M17 15h14M12 20h24M9 25h30M11 30h26M14 35h20M13 40h22"/>'),
+city:SV('<path d="M5 42h38"/><path d="M9 42V22h10v20M19 42V10h12v32M31 42V26h8v16"/><path d="M23 16h4M23 22h4M23 28h4M13 28h2M13 34h2M34 32h2"/>'),
+mtn:SV('<path d="M3 41l14-21 7 9 5-6 16 18z"/><path d="M13 26l4-6 4 5"/><path d="M29 17h11a4 4 0 0 0 0-8 6 6 0 0 0-11-1.5A4.3 4.3 0 0 0 29 17z"/>'),
+bag:SV('<rect x="6" y="15" width="36" height="25" rx="4"/><path d="M18 15v-5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v5M6 25h36M19 25v4M29 25v4"/>'),
+star:SV('<path d="M24 5l5.6 11.4 12.6 1.8-9.1 8.9 2.1 12.5L24 33.7l-11.2 5.9 2.1-12.5-9.1-8.9 12.6-1.8z"/>')
+};
+const TESTS=[
+{id:'e1',name:'Demographie & Kennzahlen',pg:'Teil 1 · Heft 10.9./11.9. · Buch S. 6–7',c:'var(--s1)',ic:'ppl',pool:P1},
+{id:'e2',name:'Zählung & Altersaufbau',pg:'Teil 2 · Heft 24.9. · Buch S. 8–11',c:'var(--s2)',ic:'pyr',pool:P2},
+{id:'e3',name:'Wanderung, Zentrum & Peripherie',pg:'Teil 3 · Heft · Buch S. 36–37',c:'var(--s3)',ic:'city',pool:P3},
+{id:'e4',name:'Klima & Gletscher',pg:'Teil 4 · Heft · Arbeitsblätter',c:'var(--s4)',ic:'mtn',pool:P4},
+{id:'e5',name:'Tourismus',pg:'Teil 5 · Arbeitsblatt · Buch S. 28–29',c:'var(--s5)',ic:'bag',pool:P5},
+{id:'all',name:'Großer Abschlusstest',pg:'alles gemischt · 25 Fragen',c:'var(--acc)',ic:'star',fin:1}
+];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const pts=q=>q.t==='ord'||q.t==='srt'?2:1;
+const PRAISE=['Super!','Genau!','Klasse!','Richtig!','Stark!','Bingo!','Perfekt!'];
+const OOPS=['Knapp daneben!','Nicht ganz.','Fast!','Leider nicht.'];
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const KEY='geoquiz-best';
+let best={};try{best=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(best))}catch(e){}};
+let S=null;
+
+function home(){
+  $('#home').classList.remove('hide');$('#quiz').classList.add('hide');$('#result').classList.add('hide');
+  $('#route').innerHTML=TESTS.map((t,i)=>{
+    const b=best[t.id],got=b>=70;
+    return `<button class="stop ${t.fin?'final':''}" data-i="${i}" style="--c:${t.c}"><span class="dot" style="background:${t.fin?'':t.c}">${t.fin?'★':i+1}</span><div class="leg"><div class="t">${t.name}</div><div class="m">${t.pg}</div><span class="best">${b!=null?`Bestes Ergebnis: ${b} %`:'noch nicht gespielt'}</span></div><div class="stamp ${got?'got':''}" aria-label="${got?'Stempel bekommen':'Stempel fehlt noch'}">${got?ICON[t.ic]:'?'}</div></button>`}).join('');
+  const n=TESTS.filter(t=>best[t.id]>=70).length;
+  $('#tally').textContent=n===TESTS.length?'Alle sechs Stempel gesammelt – du bist bereit für Freitag!':`${n} von ${TESTS.length} Stempeln gesammelt.`;
+  window.scrollTo(0,0);
+}
+$('#route').addEventListener('click',e=>{const b=e.target.closest('.stop');if(b)start(+b.dataset.i)});
+
+function start(i){
+  const t=TESTS[i];let qs;
+  if(t.fin){qs=shuf([...shuf(P1).slice(0,5),...shuf(P2).slice(0,5),...shuf(P3).slice(0,5),...shuf(P4).slice(0,5),...shuf(P5).slice(0,5)])}
+  else qs=shuf(t.pool);
+  S={t,qs,i:0,score:0,max:qs.reduce((s,q)=>s+pts(q),0),miss:[]};
+  $('#home').classList.add('hide');$('#result').classList.add('hide');$('#quiz').classList.remove('hide');
+  render();
+}
+$('#quit').addEventListener('click',home);
+let armed=false;$('#reset').addEventListener('click',e=>{if(!armed){armed=true;e.currentTarget.textContent='Wirklich alles löschen? Nochmal tippen';setTimeout(()=>{armed=false;$('#reset').textContent='Fortschritt zurücksetzen'},4000);return}best={};save();armed=false;$('#reset').textContent='Fortschritt zurücksetzen';home()});
+
+function render(){
+  const q=S.qs[S.i];
+  $('#bar').style.width=(S.i/S.qs.length*100)+'%';
+  $('#cnt').textContent=`${S.i+1} / ${S.qs.length}`;
+  const kind={mc:'Wähle die richtige Antwort',tf:'Richtig oder falsch?',ord:'Tippe die Kärtchen der Reihe nach an',srt:'Ordne jedes Kärtchen zu'}[q.t];
+  let h=`<div class="kind">${kind} · ${pts(q)} ${pts(q)>1?'Punkte':'Punkt'}</div><p class="q">${esc(q.q)}</p>`;
+  if(q.t==='mc'){S.o=shuf(q.o);h+=`<div class="opts">${S.o.map((o,k)=>`<button class="opt" data-k="${k}"><b>${'ABCD'[k]}</b><span>${esc(o)}</span></button>`).join('')}</div>`}
+  if(q.t==='tf')h+=`<div class="opts tf"><button class="opt" data-v="1">Richtig</button><button class="opt" data-v="0">Falsch</button></div>`;
+  if(q.t==='ord'){S.pool=shuf(q.items);S.pick=[];h+=`<div class="lbl">Deine Reihenfolge (zum Zurücklegen antippen)</div><ol class="slots" id="slots"></ol><div class="lbl">Kärtchen</div><div class="pool" id="pool"></div>`}
+  if(q.t==='srt'){S.items=shuf(q.items);S.as={};h+=`<div class="cats">${S.items.map((it,k)=>`<div class="row" data-k="${k}"><span>${esc(it[0])}</span><div class="tog">${q.cats.map((c,ci)=>`<button data-k="${k}" data-c="${ci}">${esc(c)}</button>`).join('')}</div></div>`).join('')}</div>`}
+  h+=`<div id="fb"></div><div class="act">${q.t==='ord'||q.t==='srt'?'<button class="btn" id="check" disabled>Prüfen</button>':''}<button class="btn hide" id="next">${S.i+1<S.qs.length?'Weiter →':'Ergebnis ansehen'}</button></div>`;
+  $('#card').innerHTML=h;
+  if(q.t==='ord')drawOrd();
+  window.scrollTo({top:0});
+}
+
+function drawOrd(){
+  const q=S.qs[S.i];
+  $('#slots').innerHTML=q.items.map((_,k)=>S.pick[k]!=null?`<li class="fill" data-k="${k}">${esc(S.pick[k])}</li>`:'<li>…</li>').join('');
+  $('#pool').innerHTML=S.pool.map((p,k)=>`<button class="chip" data-k="${k}">${esc(p)}</button>`).join('');
+  $('#check').disabled=S.pick.length<q.items.length;
+}
+
+function done(ok,partial,expl,extra){
+  const q=S.qs[S.i],p=pts(q),got=ok?p:partial||0;
+  S.score+=got;
+  if(!ok)S.miss.push({q:q.q,e:expl,x:extra||''});
+  $('#fb').innerHTML=`<div class="fb ${ok?'ok':'bad'}"><strong>${ok?pick(PRAISE):pick(OOPS)}</strong>${!ok&&got?` (${got} von ${p} Punkten)`:''}${extra?`<p>${esc(extra)}</p>`:''}<p>${esc(expl)}</p></div>`;
+  const c=$('#check');if(c)c.classList.add('hide');
+  const n=$('#next');n.classList.remove('hide');n.focus();
+}
+
+$('#card').addEventListener('click',e=>{
+  const q=S.qs[S.i];
+  const li=e.target.closest('#slots li.fill');
+  if(li&&q.t==='ord'&&!$('#check').classList.contains('hide')){S.pool.push(S.pick.splice(+li.dataset.k,1)[0]);drawOrd();return}
+  const b=e.target.closest('button');
+  if(!b||b.disabled)return;
+  if(b.id==='next'){S.i++;S.i<S.qs.length?render():finish();return}
+  if(q.t==='mc'&&b.classList.contains('opt')){
+    const k=+b.dataset.k,right=S.o[k]===q.o[0];
+    document.querySelectorAll('.opt').forEach((o,j)=>{o.disabled=true;if(S.o[j]===q.o[0])o.classList.add('ok')});
+    if(!right)b.classList.add('bad');
+    done(right,0,q.e,right?'':'Richtig ist: '+q.o[0]);return;
+  }
+  if(q.t==='tf'&&b.classList.contains('opt')){
+    const v=b.dataset.v==='1',right=v===q.a;
+    document.querySelectorAll('.opt').forEach(o=>{o.disabled=true;if((o.dataset.v==='1')===q.a)o.classList.add('ok')});
+    if(!right)b.classList.add('bad');
+    done(right,0,q.e);return;
+  }
+  if(q.t==='ord'){
+    if(b.classList.contains('chip')){S.pick.push(S.pool.splice(+b.dataset.k,1)[0]);drawOrd();return}
+    if(b.id==='check'){
+      let n=0;const lis=document.querySelectorAll('#slots li');
+      S.pick.forEach((p,k)=>{const r=p===q.items[k];if(r)n++;lis[k].className=r?'ok':'bad'});
+      $('#pool').innerHTML='';
+      const all=n===q.items.length,part=!all&&n/q.items.length>=0.7?1:0;
+      done(all,part,q.e,all?'':'Richtig ist: '+q.items.join(' → '));return;
+    }
+  }
+  if(q.t==='srt'){
+    if(b.dataset.c!=null){
+      const k=b.dataset.k;S.as[k]=+b.dataset.c;
+      b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+      $('#check').disabled=Object.keys(S.as).length<S.items.length;return;
+    }
+    if(b.id==='check'){
+      let n=0;
+      document.querySelectorAll('.row').forEach(r=>{const k=r.dataset.k,it=S.items[k],ok=S.as[k]===it[1];if(ok)n++;r.classList.add(ok?'ok':'bad');r.querySelectorAll('button').forEach(x=>x.disabled=true);if(!ok)r.firstElementChild.insertAdjacentHTML('beforeend',`<small>gehört zu: ${esc(q.cats[it[1]])}</small>`)});
+      const all=n===S.items.length,part=!all&&n/S.items.length>=0.7?1:0;
+      done(all,part,q.e);return;
+    }
+  }
+});
+
+function finish(){
+  const pc=Math.round(S.score/S.max*100),st=pc>=90?3:pc>=70?2:pc>=50?1:0,t=S.t,got=pc>=70;
+  if(best[t.id]==null||pc>best[t.id]){best[t.id]=pc;save()}
+  const msg=pc>=90?'Ausgezeichnet! Das sitzt.':pc>=70?'Gut gemacht! Stempel bekommen.':pc>=50?'Schon ganz ordentlich – schau dir die Fehler an und probier es nochmal.':'Lies die Zusammenfassung im Lernpaket nochmal durch und versuch es dann erneut. Du schaffst das!';
+  $('#quiz').classList.add('hide');
+  const r=$('#result');r.classList.remove('hide');
+  r.innerHTML=`<div class="card res" style="--c:${t.c}"><h2>${t.name}</h2><div class="big">${pc} %</div><div class="cnt">${S.score} von ${S.max} Punkten</div><div class="stars">${[0,1,2].map(k=>`<span class="${k<st?'on':''}">★</span>`).join('')}</div>
+  <div class="prize"><div class="stamp ${got?'got':''}">${got?ICON[t.ic]:'?'}</div><div><b>${msg}</b>${got?'':'<br><span class="hint">Ab 70 % bekommst du den Stempel.</span>'}</div></div>
+  ${S.miss.length?`<div class="miss"><h3>Das solltest du dir nochmal anschauen</h3>${S.miss.map(m=>`<div><b>${esc(m.q)}</b>${m.x?esc(m.x)+'<br>':''}${esc(m.e)}</div>`).join('')}</div>`:'<p>Keine einzige Frage falsch!</p>'}
+  <div class="act" style="justify-content:center"><button class="btn ghost" id="toHome">Zur Übersicht</button><button class="btn" id="again">Nochmal spielen</button></div></div>`;
+  $('#toHome').onclick=home;$('#again').onclick=()=>start(TESTS.indexOf(t));
+  window.scrollTo(0,0);
+  if(st===3){const c=$('#conf');c.innerHTML=Array.from({length:60},()=>`<i style="left:${Math.random()*100}%;background:${pick(['#c8102e','#ffffff','#c2453d','#3e6a8c','#2c7a73','#e8a317'])};animation-delay:${Math.random()*0.8}s"></i>`).join('');setTimeout(()=>c.innerHTML='',3600)}
+}
+home();
+}
+if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+</script>
+</body>
+</html>
